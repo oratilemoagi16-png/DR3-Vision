@@ -16,7 +16,7 @@ export interface CspOptions {
    * Survey routes only (ADR-0034 InvitePreview): the admin previews the survey
    * in a SAME-ORIGIN <iframe>, so those responses append `frame-ancestors 'self'`.
    * Every other route omits frame-ancestors and relies on X-Frame-Options: DENY
-   * (still set in next.config.js) — preserving the pre-existing distinction.
+   * (still set in next.config.ts) — preserving the pre-existing distinction.
    */
   allowSameOriginFraming?: boolean;
 }
