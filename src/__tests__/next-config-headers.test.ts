@@ -15,8 +15,7 @@
 // still emitted, and (c) next.config.js no longer sets any CSP (single source).
 
 import { describe, it, expect } from 'vitest';
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS config
-const nextConfig = require('../../next.config.js');
+import nextConfig from '../../next.config';
 
 interface HeaderEntry {
   key: string;
@@ -47,14 +46,15 @@ function matches(source: string, path: string): boolean {
 
 describe('next.config.js header blocks (framing + CSP relocation)', () => {
   // withSentryConfig/withSerwist wrap the config; headers() survives the wrap.
-  const config = nextConfig.default ?? nextConfig;
+  const config = nextConfig;
+  const headers = config.headers!;
 
   it('exposes an async headers() function', () => {
     expect(typeof config.headers).toBe('function');
   });
 
   it('resolves a SAMEORIGIN block for /survey and DENY for other routes', async () => {
-    const blocks: HeaderBlock[] = await config.headers();
+    const blocks: HeaderBlock[] = await headers();
 
     const surveyBlock = blocks.find((b) => b.source.startsWith('/survey/'));
     const globalBlock = blocks.find((b) => b.source.includes('?!survey'));
@@ -69,7 +69,7 @@ describe('next.config.js header blocks (framing + CSP relocation)', () => {
   });
 
   it('the survey block matches survey paths; the global block excludes them', async () => {
-    const blocks: HeaderBlock[] = await config.headers();
+    const blocks: HeaderBlock[] = await headers();
     const surveyBlock = blocks.find((b) => b.source.startsWith('/survey/'))!;
     const globalBlock = blocks.find((b) => b.source.includes('?!survey'))!;
 
@@ -87,7 +87,7 @@ describe('next.config.js header blocks (framing + CSP relocation)', () => {
   });
 
   it('keeps the shared non-CSP security headers on both blocks', async () => {
-    const blocks: HeaderBlock[] = await config.headers();
+    const blocks: HeaderBlock[] = await headers();
     for (const b of [
       blocks.find((x) => x.source.startsWith('/survey/'))!,
       blocks.find((x) => x.source.includes('?!survey'))!,
@@ -100,7 +100,7 @@ describe('next.config.js header blocks (framing + CSP relocation)', () => {
   });
 
   it('no longer sets a Content-Security-Policy header here (moved to middleware, ADR-0053 D3)', async () => {
-    const blocks: HeaderBlock[] = await config.headers();
+    const blocks: HeaderBlock[] = await headers();
     for (const b of blocks) {
       expect(
         header(b, 'Content-Security-Policy'),
