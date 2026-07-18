@@ -10,23 +10,15 @@
  * this for reduced-motion users.
  */
 
-/* Hide the login content under the intro until just before the reveal, so a
- * first-visit user never sees the login flash before the intro covers it. The
- * pre-paint inline script in page.tsx adds html.dr3-intro-playing. */
-:global(html.dr3-intro-playing) .shell {
-  opacity: 0;
-}
-.shell {
-  transition: opacity 0.55s ease;
-}
-
 .intro {
   position: fixed;
   inset: 0;
   z-index: 100;
   overflow: hidden;
   background: #000;
-  animation: introOut 0.62s cubic-bezier(0.7, 0, 0.25, 1) 2.02s forwards;
+  opacity: 1;
+  visibility: visible;
+  animation: introOut 0.62s cubic-bezier(0.7, 0, 0.25, 1) 2.02s both;
 }
 @keyframes introOut {
   0% {

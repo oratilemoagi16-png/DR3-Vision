@@ -19,6 +19,13 @@ export interface CspOptions {
    * (still set in next.config.ts) — preserving the pre-existing distinction.
    */
   allowSameOriginFraming?: boolean;
+  /**
+   * Development-only: allow `eval()` in script-src. Next.js's dev client chunks
+   * use `eval-source-map` and cannot be switched to a non-eval source-map mode
+   * without severe performance regressions, so the local dev server relaxes this
+   * single directive. Production builds keep the strict no-eval policy.
+   */
+  allowUnsafeEval?: boolean;
 }
 
 /**
@@ -33,11 +40,16 @@ export interface CspOptions {
  * (no code execution). All prior directives (R2 img/connect/frame-src, blob
  * media/worker, manifest) are preserved verbatim.
  */
-export function buildCsp({ nonce, allowSameOriginFraming = false }: CspOptions): string {
+export function buildCsp({
+  nonce,
+  allowSameOriginFraming = false,
+  allowUnsafeEval = false,
+}: CspOptions): string {
+  const scriptSrc = `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${allowUnsafeEval ? " 'unsafe-eval'" : ''}`;
   const directives = [
     "default-src 'self'",
     "img-src 'self' https://*.r2.cloudflarestorage.com data: blob:",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    scriptSrc,
     "style-src 'self' 'unsafe-inline'",
     "connect-src 'self' https://*.r2.cloudflarestorage.com",
     "media-src 'self' blob:",

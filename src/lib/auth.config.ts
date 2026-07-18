@@ -20,12 +20,13 @@ import MicrosoftEntraID from 'next-auth/providers/microsoft-entra-id';
 // `auth.ts` — it does Prisma reads, so it can't be edge-resident.
 //
 // Per Auth.js v5 convention, the provider auto-reads
-// `AUTH_MICROSOFT_ENTRA_ID_ID` / `_SECRET` / `_ISSUER` from env. We
-// pass empty-string fallbacks so the provider can be constructed in
-// environments where the secrets aren't yet populated (e.g. CI before
-// the operator runbook in `docs/operator/entra-id-setup.md` has been
-// run). In that state the OAuth round-trip will fail at the IdP step
-// rather than at module-load time.
+// `AUTH_MICROSOFT_ENTRA_ID_ID` / `_SECRET` / `_ISSUER` from env.
+// Auth.js v5 validates the issuer/authorization endpoints at provider
+// construction time, so the provider is only mounted when the env vars
+// are actually present. When they are absent (local dev, CI before the
+// operator runbook in `docs/operator/entra-id-setup.md` is complete) the
+// provider is simply omitted and manager/admin SSO is unavailable until
+// configured.
 
 // Per-role idle timeouts. Managers/admins follow the SPRINT-1-PLAN
 // T-003 contract (12h idle / 30d absolute). Operators on shared
@@ -77,14 +78,18 @@ export const authConfig = {
   // expired" hint instead of a "Server error / configuration problem".
   pages: { signIn: '/login', error: '/login' },
   providers: [
-    MicrosoftEntraID({
-      clientId: process.env['AUTH_MICROSOFT_ENTRA_ID_ID'] ?? '',
-      clientSecret: process.env['AUTH_MICROSOFT_ENTRA_ID_SECRET'] ?? '',
-      issuer: process.env['AUTH_MICROSOFT_ENTRA_ID_ISSUER'] ?? '',
-      // User.Read so the resulting access token can fetch /me/photo (ADR-0020 /
-      // T-119). These are standard pre-consented delegated scopes; SSO is unchanged.
-      authorization: { params: { scope: 'openid profile email User.Read' } },
-    }),
+    ...(process.env['AUTH_MICROSOFT_ENTRA_ID_ID'] && process.env['AUTH_MICROSOFT_ENTRA_ID_ISSUER']
+      ? [
+          MicrosoftEntraID({
+            clientId: process.env['AUTH_MICROSOFT_ENTRA_ID_ID'],
+            clientSecret: process.env['AUTH_MICROSOFT_ENTRA_ID_SECRET'] ?? '',
+            issuer: process.env['AUTH_MICROSOFT_ENTRA_ID_ISSUER'],
+            // User.Read so the resulting access token can fetch /me/photo (ADR-0020 /
+            // T-119). These are standard pre-consented delegated scopes; SSO is unchanged.
+            authorization: { params: { scope: 'openid profile email User.Read' } },
+          }),
+        ]
+      : []),
   ],
   callbacks: {
     async jwt({ token, user, account }) {
