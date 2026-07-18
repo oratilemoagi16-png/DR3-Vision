@@ -62,11 +62,17 @@ export default auth((req) => {
   let csp: string | undefined;
   if (!isPrefetch) {
     const nonce = generateNonce();
-    csp = buildCsp({ nonce, allowSameOriginFraming: allowsSameOriginFraming(path) });
-    // `x-nonce` is for our own code (the login FOUC guard reads it via
-    // next/headers). Next itself parses the nonce out of the CSP *request*
-    // header — this is the line that nonce-protects Next's framework bootstrap
-    // scripts without white-screening the app.
+    // Dev mode only: Next.js's dev client chunks use eval-source-map, which the
+    // strict CSP would block. Production keeps the no-eval policy.
+    const allowUnsafeEval = process.env.NODE_ENV === 'development';
+    csp = buildCsp({
+      nonce,
+      allowSameOriginFraming: allowsSameOriginFraming(path),
+      allowUnsafeEval,
+    });
+    // `x-nonce` is for our own code. Next itself parses the nonce out of the CSP
+    // *request* header — this is the line that nonce-protects Next's framework
+    // bootstrap scripts without white-screening the app.
     forwardHeaders.set('x-nonce', nonce);
     forwardHeaders.set('Content-Security-Policy', csp);
   }

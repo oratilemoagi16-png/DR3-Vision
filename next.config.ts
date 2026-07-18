@@ -121,15 +121,6 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '10mb', // photos can be ~5MB; allow some headroom
     },
   },
-  // nonce+strict-dynamic CSP forbids `eval()`, but Next.js/webpack defaults to
-  // `eval-source-map` in dev. Switch to a non-eval source-map mode so the
-  // client bundle can execute without weakening the CSP. Builds keep the default.
-  webpack(config, { isServer, dev }) {
-    if (!isServer && dev && typeof config.devtool === 'string' && config.devtool.includes('eval')) {
-      config.devtool = 'cheap-module-source-map';
-    }
-    return config;
-  },
 };
 
 // Sentry/GlitchTip (ADR-0022 §2). The bundler plugin injects the release and
